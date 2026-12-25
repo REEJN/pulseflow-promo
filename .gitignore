@@ -1,4 +1,7 @@
 frames/
+frames_v2/
+audio_parts/
 *.blend1
 __pycache__/
 .ipynb_checkpoints/
+master_audio.wav

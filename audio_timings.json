@@ -1,0 +1,47 @@
+{
+  "duration": 30.0,
+  "fps": 30,
+  "beats": {
+    "chaos": {
+      "start": 0.45,
+      "end": 4.436,
+      "duration": 3.986,
+      "text": "Pagod ka na ba sa magulong spreadsheets, endless tabs, at late na reports?"
+    },
+    "reveal": {
+      "start": 5.55,
+      "end": 9.097,
+      "duration": 3.547,
+      "text": "Meet PulseFlow \u2014 ang all-in-one workspace para sa startup mo."
+    },
+    "sync": {
+      "start": 10.65,
+      "end": 17.22,
+      "duration": 6.57,
+      "text": "Real-time lahat ng metrics mo. Isang click lang, instant sync ang revenue, payouts, at buong team."
+    },
+    "ecosystem": {
+      "start": 18.0,
+      "end": 23.266,
+      "duration": 5.266,
+      "text": "Kita mo agad ang cashflow at runway \u2014 sa desktop man o mobile, super smooth at zero hassle."
+    },
+    "outro": {
+      "start": 24.624,
+      "end": 29.5,
+      "duration": 4.876,
+      "text": "Level up your startup today. PulseFlow \u2014 work smarter, scale faster."
+    }
+  },
+  "events": {
+    "chaos_end": 4.616,
+    "hero_reveal": 5.4,
+    "cursor_enter": 10.55,
+    "hover_kpi1": 12.05,
+    "hover_kpi2": 13.45,
+    "click_sync": 15.0,
+    "cards_pop": 15.2,
+    "phone_enter": 19.65,
+    "outro_start": 24.374
+  }
+}
