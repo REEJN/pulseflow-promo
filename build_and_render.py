@@ -77,7 +77,8 @@ def make_principled_mat(
         bsdf.inputs["Emission Strength"].default_value = emission_strength
     if alpha < 1.0 and "Alpha" in bsdf.inputs:
         bsdf.inputs["Alpha"].default_value = alpha
-        mat.blend_method = "BLEND"
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
     return mat
 
 
@@ -103,7 +104,8 @@ def make_screen_mat(name, img_path, emission_strength=1.12, roughness=0.14, use_
         bsdf.inputs["Emission Strength"].default_value = emission_strength
     if use_alpha and "Alpha" in bsdf.inputs:
         links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-        mat.blend_method = "BLEND"
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "BLEND"
     return mat, bsdf
 
 
@@ -230,13 +232,15 @@ def detect_cycles_gpu():
     for backend in ("OPTIX", "CUDA"):
         try:
             cprefs.compute_device_type = backend
-            cprefs.get_devices()
+            cprefs.refresh_devices() if hasattr(cprefs, "refresh_devices") else cprefs.get_devices()
             gpus = [d for d in cprefs.devices if d.type == backend]
             if gpus:
                 for d in cprefs.devices:
                     d.use = d.type == backend
+                print(f"Cycles GPU enabled: {backend} -> {[d.name for d in gpus]}")
                 return backend
-        except Exception:
+        except Exception as exc:
+            print(f"Backend {backend} check failed: {exc}")
             continue
     return None
 
@@ -317,34 +321,45 @@ def main():
 
     # Engine auto-detection (Cycles GPU on Colab, EEVEE on CPU)
     chosen = args.engine
+    gpu_backend = None
+    if chosen in ("auto", "cycles"):
+        gpu_backend = detect_cycles_gpu()
     if chosen == "auto":
-        backend = detect_cycles_gpu()
-        chosen = "cycles" if backend else "eevee"
-        print(f"Auto-selected engine: {chosen} (backend={backend})")
+        chosen = "cycles" if gpu_backend else "eevee"
+        print(f"Auto-selected engine: {chosen} (backend={gpu_backend})")
 
     if chosen == "cycles":
         scene.render.engine = "CYCLES"
-        scene.cycles.device = "GPU" if detect_cycles_gpu() else "CPU"
-        scene.cycles.samples = args.samples or (64 if args.res != "4k" else 48)
+        scene.cycles.device = "GPU" if gpu_backend else "CPU"
+        scene.cycles.samples = args.samples or (32 if args.res != "4k" else 24)
         scene.cycles.use_denoising = True
         try:
-            scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            scene.cycles.denoiser = "OPTIX" if gpu_backend == "OPTIX" else "OPENIMAGEDENOISE"
         except Exception:
-            pass
+            try:
+                scene.cycles.denoiser = "OPENIMAGEDENOISE"
+            except Exception:
+                pass
         scene.cycles.use_adaptive_sampling = True
-        scene.cycles.adaptive_threshold = 0.02
+        scene.cycles.adaptive_threshold = 0.025
         scene.cycles.max_bounces = 6
-        scene.cycles.diffuse_bounces = 3
+        scene.cycles.diffuse_bounces = 2
         scene.cycles.glossy_bounces = 3
+        scene.cycles.use_persistent_data = True
+        print(f"Cycles config: device={scene.cycles.device}, samples={scene.cycles.samples}, denoiser={scene.cycles.denoiser}")
     else:
-        scene.render.engine = "BLENDER_EEVEE"
+        eng_items = [i.identifier for i in scene.render.bl_rna.properties["engine"].enum_items]
+        scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in eng_items else "BLENDER_EEVEE"
         scene.eevee.taa_render_samples = args.samples or 4
-        scene.eevee.use_bloom = True
-        scene.eevee.bloom_threshold = 0.85
-        scene.eevee.bloom_intensity = 0.09
-        scene.eevee.bloom_radius = 6.5
-        scene.eevee.use_ssr = False
-        scene.eevee.use_soft_shadows = False
+        if hasattr(scene.eevee, "use_bloom"):
+            scene.eevee.use_bloom = True
+            scene.eevee.bloom_threshold = 0.85
+            scene.eevee.bloom_intensity = 0.09
+            scene.eevee.bloom_radius = 6.5
+        if hasattr(scene.eevee, "use_ssr"):
+            scene.eevee.use_ssr = False
+        if hasattr(scene.eevee, "use_soft_shadows"):
+            scene.eevee.use_soft_shadows = False
 
     # Color management
     vt_items = [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items]
