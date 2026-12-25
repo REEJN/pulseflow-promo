@@ -334,12 +334,13 @@ def main():
         scene.cycles.samples = args.samples or (32 if args.res != "4k" else 24)
         scene.cycles.use_denoising = True
         try:
-            scene.cycles.denoiser = "OPTIX" if gpu_backend == "OPTIX" else "OPENIMAGEDENOISE"
+            scene.cycles.denoiser = "OPENIMAGEDENOISE"
         except Exception:
-            try:
-                scene.cycles.denoiser = "OPENIMAGEDENOISE"
-            except Exception:
-                pass
+            scene.cycles.use_denoising = False
+        if hasattr(scene.cycles, "denoising_use_gpu"):
+            scene.cycles.denoising_use_gpu = False
+        if hasattr(scene.cycles, "denoising_input_passes"):
+            scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
         scene.cycles.use_adaptive_sampling = True
         scene.cycles.adaptive_threshold = 0.025
         scene.cycles.max_bounces = 6
